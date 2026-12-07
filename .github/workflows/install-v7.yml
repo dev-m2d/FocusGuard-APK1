@@ -1,0 +1,48 @@
+name: Install FocusGuard v7
+
+on:
+  push:
+    paths:
+      - "FocusGuard-v7-ReleaseReady.zip"
+
+permissions:
+  contents: write
+
+jobs:
+  install-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Extract v7 source files
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+
+          archive = Path("FocusGuard-v7-ReleaseReady.zip")
+          target = Path(".")
+          with ZipFile(archive) as z:
+              for name in z.namelist():
+                  p = Path(name)
+                  if p.is_absolute() or ".." in p.parts:
+                      raise SystemExit(f"Unsafe path in archive: {name}")
+              z.extractall(target)
+          archive.unlink()
+          PY
+
+      - name: Commit extracted v7 project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+            exit 0
+          fi
+          git commit -m "Install FocusGuard v7 source [skip ci]"
+          git push
